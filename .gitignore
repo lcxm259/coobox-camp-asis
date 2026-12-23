@@ -1,0 +1,8 @@
+.env
+.env.local
+.env.*.local
+.adc_video_download.json
+.venv/
+__pycache__/
+*.pyc
+downloads_tmp/
