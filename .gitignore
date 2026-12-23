@@ -2,6 +2,8 @@
 .env.local
 .env.*.local
 .adc_video_download.json
+.adc_video_run.json
+.adc_group_spend_run.json
 .venv/
 __pycache__/
 *.pyc

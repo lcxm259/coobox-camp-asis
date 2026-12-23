@@ -14,7 +14,10 @@ from adc_group_spend.page import (
     select_removable_rows,
     uncheck_all,
 )
+from adc_group_spend.progress import CleanupProgress
+from adc_group_spend.verify import confirm_removed
 from adc_video_download.adc_login import login
+from adc_video_download.session import restore_page, run_with_retry
 
 
 def process_product(page, product, skipped, removed):
@@ -52,25 +55,59 @@ def process_product(page, product, skipped, removed):
         )
         print(f"{product} {offer['country']} {cs['name']}: 勾选 {len(selected)} 条")
         if selected:
+            names = [row["name"] for row in selected]
             count = remove_selected(page)
+            confirm_removed(page, product, offer, cs, names)
             removed.append(f"{product} {offer['country']} {cs['name']} 移除 {count} 条")
             end_date = query_end_date(page)
         processed.add(key)
 
 
 def run():
+    progress = CleanupProgress.start()
     skipped = []
     removed = []
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=False)
-        page = browser.new_page()
-        login(page)
-        open_group_spend(page)
-        products = list_products(page)
-        print(f"将处理 {len(products)} 个产品")
-        for item in products:
-            process_product(page, item["value"], skipped, removed)
-        browser.close()
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=False)
+            page = browser.new_page()
+            run_with_retry(page, lambda: login(page), lambda current: login(current))
+            run_with_retry(
+                page,
+                lambda: open_group_spend(page),
+                lambda current: restore_page(current, open_group_spend),
+            )
+            products = list_products(page)
+            print(f"将处理 {len(products)} 个产品")
+            for item in products:
+                product = item["value"]
+                if progress.is_done(product):
+                    print(f"断点跳过：{product}")
+                    continue
+                product_skipped = []
+                product_removed = []
+                run_with_retry(
+                    page,
+                    lambda p=product: process_product(
+                        page, p, product_skipped, product_removed
+                    ),
+                    lambda current: restore_page(current, open_group_spend),
+                    retry_if=lambda exc: "移除结果不明确" not in str(exc),
+                )
+                skipped.extend(product_skipped)
+                removed.extend(product_removed)
+                progress.mark_done(
+                    product,
+                    skipped=bool(product_skipped),
+                    removed_items=product_removed,
+                )
+            browser.close()
+        progress.mark_finished()
+    except Exception as exc:
+        progress.mark_error(exc)
+        raise
+    skipped = progress.skipped_products() or skipped
+    removed = progress.removed_items() or removed
     print("跳过产品：", "、".join(skipped) if skipped else "无")
     if removed:
         print("移除结果：")
@@ -86,6 +123,8 @@ def main():
         run()
     except Exception as exc:
         print(f"运行失败：{exc}")
+        if "移除结果不明确" in str(exc):
+            print("未自动再次移除，请人工确认后再继续。")
         raise
 
 

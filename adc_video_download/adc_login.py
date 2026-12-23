@@ -26,6 +26,12 @@ def load_adc_account():
 def login(page):
     url, username, password = load_adc_account()
     page.goto(url, wait_until="domcontentloaded")
+    library = page.get_by_text("视频库（旧）", exact=True)
+    try:
+        library.wait_for(timeout=3000)
+        return
+    except PlaywrightTimeoutError:
+        pass
     page.locator("#username").wait_for(state="visible", timeout=20000)
     page.fill("#username", username)
     page.fill("#password", password)
@@ -35,4 +41,4 @@ def login(page):
     except PlaywrightTimeoutError:
         error = page.locator("#errorMsg").inner_text().strip()
         raise RuntimeError(error or "ADC 登录失败")
-    page.get_by_text("视频库（旧）", exact=True).wait_for(timeout=20000)
+    library.wait_for(timeout=20000)

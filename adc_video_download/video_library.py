@@ -1,6 +1,8 @@
 import re
 import time
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
 
 COUNTRIES = ("ID", "TH")
 
@@ -25,14 +27,34 @@ def list_products(page):
 
 
 def wait_loaded(page):
+    try:
+        page.wait_for_function(
+            """() => (document.querySelector('#m_body')?.innerText || '').includes('加载中')""",
+            timeout=3000,
+        )
+    except PlaywrightTimeoutError:
+        pass
     page.wait_for_function(
         """() => {
           const body = document.querySelector('#m_body');
-          return body && !body.innerText.includes('加载中');
+          const count = document.querySelector('#m_count')?.innerText || '';
+          if (!body || body.innerText.includes('加载中')) return false;
+          return /共\\s*\\d+\\s*条/.test(count);
         }""",
-        timeout=30000,
+        timeout=60000,
     )
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(400)
+    first = (
+        page.locator("#m_count").inner_text(),
+        page.locator("#m_body").inner_text(),
+    )
+    page.wait_for_timeout(400)
+    second = (
+        page.locator("#m_count").inner_text(),
+        page.locator("#m_body").inner_text(),
+    )
+    if first[0] != second[0] or "加载中" in second[1]:
+        raise TimeoutError("视频列表尚未稳定")
 
 
 def apply_filters(page, product, country, start, end):
@@ -45,6 +67,8 @@ def apply_filters(page, product, country, start, end):
     page.fill("#m_dateTo", end.isoformat())
     page.click("#m_btnLoad")
     wait_loaded(page)
+    from adc_video_download.list_check import assert_filtered_rows
+    assert_filtered_rows(page, product, country)
 
 
 def total_count(page):
@@ -69,9 +93,20 @@ def has_next_page(page):
     return button.count() > 0 and button.is_enabled()
 
 
+def pager_text(page):
+    pager = page.locator("#m_pager")
+    if pager.count() == 0:
+        return ""
+    return pager.inner_text().strip()
+
+
 def go_next_page(page):
+    before = pager_text(page)
     next_button(page).click()
     wait_loaded(page)
+    after = pager_text(page)
+    if after == before:
+        raise RuntimeError(f"翻页后页码没有变化：{after or '空'}")
 
 
 def collect_all_filenames(page):
@@ -136,6 +171,7 @@ def download_current_page(page, downloads, wanted=None):
     names = _selected_names(page)
     if not names:
         return 0
+    print(f"本页准备下载 {len(names)} 个：{pager_text(page) or '无分页'}")
     before = len(downloads)
     page.locator("#m_btnDownload").click()
     deadline = time.time() + 15

@@ -26,6 +26,8 @@ description: Runs the ADC video library download script. Use when the user asks 
 - 日期可用 `YYYYMMDD`、`YYYY-MM-DD` 或 `YYYY/MM/DD`
 - 用户只给一天时，用 `--date`
 - 用户给出起止日期时，用 `--start` 和 `--end`
+- 单日任务里，某个产品在指定日期没有对应国家素材时，脚本会改下前一天
+- 跳过 TOJ、EJM、PGB、WSS 的素材下载
 - 不要用 `run_adc_video_download.command`，它会等待按键
 - 若 `.venv` 不存在，先按 `requirements.txt` 安装依赖，再执行 `python -m playwright install chromium`
 
@@ -40,5 +42,7 @@ description: Runs the ADC video library download script. Use when the user asks 
 跑完后在对话里汇总：
 
 - 使用的日期和保存路径
+- 跳过的产品
+- 改下前一天的产品、国家、日期
 - 脚本输出里「无视频」的产品、国家、日期
 - 失败原因；不要打印 `.env` 里的密码
