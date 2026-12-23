@@ -11,8 +11,8 @@ from adc_video_download.files import (
     save_downloads,
 )
 from adc_video_download.naming import folder_name, next_download_dir, product_short_code
-from adc_video_download.prompts import ask_date_range
-from adc_video_download.settings import ROOT, resolve_output_dir
+from adc_video_download.prompts import parse_args, resolve_date_range
+from adc_video_download.settings import ROOT, resolve_output_dir, save_output_dir
 from adc_video_download.video_library import (
     COUNTRIES,
     apply_filters,
@@ -69,9 +69,21 @@ def process_combo(page, downloads, output_dir, product, country, start, end, emp
     print(f"已保存 {len(moved)} 个文件：{target}")
 
 
-def run():
-    output_dir = resolve_output_dir()
-    start, end = ask_date_range()
+def resolve_run_output_dir(output):
+    if not output:
+        return resolve_output_dir()
+    path = Path(output).expanduser()
+    if path.exists() and path.is_dir():
+        save_output_dir(path.resolve())
+        print(f"使用指定路径：{path.resolve()}")
+        return path.resolve()
+    raise FileNotFoundError(f"保存路径不存在或不是文件夹：{path}")
+
+
+def run(argv=None):
+    args = parse_args(argv)
+    output_dir = resolve_run_output_dir(args.output)
+    start, end = resolve_date_range(args)
     empty_items = []
     downloads = []
     with sync_playwright() as playwright:
