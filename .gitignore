@@ -8,3 +8,6 @@
 __pycache__/
 *.pyc
 downloads_tmp/
+.apl_chrome_profile/
+.apl_creative_set.json
+.apl_creative_set_run.json
