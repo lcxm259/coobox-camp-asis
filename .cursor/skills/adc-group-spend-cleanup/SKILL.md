@@ -18,6 +18,8 @@ description: Runs the ADC group spend cleanup script. Use when the user asks to 
 - 不要用 `run_adc_group_spend.command`，它会等待按键
 - 若 `.venv` 不存在，先按 `requirements.txt` 安装依赖，再执行 `python -m playwright install chromium`
 - 移除不可恢复；不要改脚本里的筛选和勾选规则
+- 同一素材组内如有多条可清理素材，先清理日期更早的
+- 每个素材组至少保留 25 条素材
 
 ## 回报
 

@@ -17,8 +17,8 @@ from apl_creative_set.naming import creative_set_name, list_videos, matching_fol
 
 def _success_text(name, campaigns):
     if campaigns:
-        return f"{name} 已挂 {len(campaigns)} 个 Live campaign"
-    return f"{name} 已创建，无 Live campaign"
+        return f"{name} 已挂 {len(campaigns)} 个 campaign"
+    return f"{name} 已创建，无 campaign"
 
 
 def _attach_saved(page, progress, key, product, name):

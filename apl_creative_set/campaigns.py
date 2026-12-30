@@ -35,11 +35,11 @@ def _campaign_rows(page):
     )
 
 
-def live_names(page, product):
+def campaign_names(page, product):
     names = []
     for row in _campaign_rows(page):
         text = row["text"]
-        if text.startswith(product) and "Live" in text and "Paused" not in text:
+        if text.startswith(product) and ("Live" in text or "Paused" in text):
             name = text.split(" ")[0]
             if name not in names:
                 names.append(name)
@@ -61,8 +61,7 @@ def check_named_campaigns(page, names):
                 row = row.parentElement;
                 continue;
               }
-              if (text.includes('Paused')) break;
-              if (text.includes('Live')) {
+              if (text.includes('Live') || text.includes('Paused')) {
                 if (!box.checked) box.click();
                 count += 1;
               }
@@ -82,14 +81,14 @@ def success_attach_ready(page):
     return bool(created.count() and created.first.is_visible() and not_now.count())
 
 
-def add_to_live_campaigns(page, product):
+def add_to_campaigns(page, product):
     search = page.get_by_placeholder("Search campaigns")
     if not search.count() or not search.first.is_visible():
         search = page.locator("input[placeholder*='Search']:visible").last
     search.click()
     search.fill(product)
     page.wait_for_timeout(1200)
-    names = live_names(page, product)
+    names = campaign_names(page, product)
     if not names:
         page.get_by_role("button", name="Not now").click()
         page.wait_for_timeout(800)
@@ -106,7 +105,7 @@ def attach_after_save(page, name, product):
         page.get_by_role("button", name="Not now").wait_for(timeout=10000)
     if success_attach_ready(page):
         try:
-            add_to_live_campaigns(page, product)
+            add_to_campaigns(page, product)
         except Exception as exc:
             print(f"成功页挂 campaign 未完成，改从列表补挂：{exc}")
     from apl_creative_set.campaign_resume import attach_existing_set

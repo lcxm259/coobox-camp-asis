@@ -64,10 +64,10 @@ def dialog_rows(page, title):
     return rows
 
 
-def live_from_rows(rows, product):
+def campaigns_from_rows(rows, product):
     names = []
     for text in rows:
-        if text.startswith(product) and "Live" in text and "Paused" not in text:
+        if text.startswith(product) and ("Live" in text or "Paused" in text):
             name = text.split(" ")[0]
             if name not in names:
                 names.append(name)
@@ -90,10 +90,10 @@ def next_dialog_page(page):
     return True
 
 
-def dialog_live_names(page, product):
+def dialog_campaign_names(page, product):
     names = []
     for _ in range(20):
-        for item in live_from_rows(dialog_rows(page, "creative set selected"), product):
+        for item in campaigns_from_rows(dialog_rows(page, "creative set selected"), product):
             if item not in names:
                 names.append(item)
         if not next_dialog_page(page):
@@ -108,7 +108,7 @@ def _match_row(page, name):
         row = rows.nth(index)
         text = (row.inner_text() or "").replace("\n", " ")
         parts = text.split()
-        if parts and parts[0] == name and "Live" in text and "Paused" not in text:
+        if parts and parts[0] == name and ("Live" in text or "Paused" in text):
             return row
     return None
 

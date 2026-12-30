@@ -6,14 +6,14 @@ from apl_creative_set.rules import normalize_country
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="创建 APL 创意组")
-    parser.add_argument("--country", help="国家，ID 或 TH")
+    parser.add_argument("--country", help="国家，ID、TH 或 US")
     parser.add_argument("--date", help="素材日期，YYYYMMDD / YYYY-MM-DD / YYYY/MM/DD")
     return parser.parse_args(argv)
 
 
 def ask_country():
     while True:
-        raw = input("请输入国家（ID/TH）：").strip()
+        raw = input("请输入国家（ID/TH/US）：").strip()
         try:
             return normalize_country(raw)
         except ValueError as exc:

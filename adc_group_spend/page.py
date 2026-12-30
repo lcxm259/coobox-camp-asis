@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from adc_group_spend.rules import offer_country, should_remove, should_skip_product
+from adc_group_spend.rules import offer_country, pick_removable_rows, should_skip_product
 
 
 BUFFER_MS = 2000
@@ -114,9 +114,7 @@ def select_removable_rows(page, cs_id, product, country, end_date):
         }))""",
     )
     selected = []
-    for row in rows:
-        if not should_remove(row["name"], row["spend"], product, country, end_date):
-            continue
+    for row in pick_removable_rows(rows, product, country, end_date):
         box = page.locator(
             f'#cs_children_{cs_id} .cg-check[data-cr-name="{row["name"]}"]'
         )

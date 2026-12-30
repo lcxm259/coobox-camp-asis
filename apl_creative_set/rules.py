@@ -4,15 +4,16 @@ PRODUCTS = (
     "SOT", "SCB", "SJT", "SNT", "TPP", "TPO", "TSG",
 )
 ALWAYS_SKIP = {"TOJ", "EJM", "PGB", "WSS"}
-TH_SKIP = {"SNT", "TPP"}
-COUNTRIES = ("ID", "TH")
+COUNTRIES = ("ID", "TH", "US")
 COUNTRY_LABELS = {
     "ID": "Indonesia (ID)",
     "TH": "Thailand (TH)",
+    "US": "United States (US)",
 }
 COUNTRY_LANGUAGES = {
     "ID": ("English", "Indonesian"),
     "TH": ("Thai", "English"),
+    "US": ("English",),
 }
 HTML_OVERRIDES = {
     "TSG": "snaky_go_applovin.html",
@@ -26,15 +27,13 @@ NAME_SUFFIX = "LYM"
 def normalize_country(country):
     value = (country or "").strip().upper()
     if value not in COUNTRIES:
-        raise ValueError("国家只支持 ID 或 TH")
+        raise ValueError("国家只支持 ID、TH 或 US")
     return value
 
 
 def should_skip_product(product, country):
     code = (product or "").strip().upper()
     if code in ALWAYS_SKIP:
-        return True
-    if country == "TH" and code in TH_SKIP:
         return True
     return False
 

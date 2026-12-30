@@ -2,7 +2,7 @@ from apl_creative_set.campaign_dialog import (
     _add_dialog,
     _used_dialog,
     check_dialog_campaigns,
-    dialog_live_names,
+    dialog_campaign_names,
     dialog_search,
     next_dialog_page,
     used_campaign_names,
@@ -61,16 +61,22 @@ def used_in_names(page, name, product):
         left = text.split(" campaign")[0].split()
         if left and left[-1].isdigit():
             expected = int(left[-1])
-    if expected == 0 or not link.count():
+    if not link.count():
         return []
     link.first.click()
     _used_dialog(page).wait_for(timeout=10000)
     names = []
+    previous = None
     for _ in range(8):
         page.wait_for_timeout(400)
         names = used_campaign_names(page, name, product)
-        if expected is None or len(names) >= expected:
+        if names == previous and (
+            expected is None
+            or (expected == 0 and names)
+            or (expected and len(names) >= expected)
+        ):
             break
+        previous = list(names)
     page.keyboard.press("Escape")
     page.wait_for_timeout(400)
     return names
@@ -79,13 +85,13 @@ def used_in_names(page, name, product):
 def attach_existing_set(page, name, product):
     _open_add_dialog(page, name)
     dialog_search(page, product)
-    live = dialog_live_names(page, product)
+    campaigns = dialog_campaign_names(page, product)
     page.get_by_role("button", name="Cancel", exact=True).click()
     page.wait_for_timeout(600)
-    if not live:
+    if not campaigns:
         return []
     used = set(used_in_names(page, name, product))
-    pending = [item for item in live if item not in used]
+    pending = [item for item in campaigns if item not in used]
     while pending:
         batch = pending[:ATTACH_BATCH]
         _open_add_dialog(page, name)
@@ -101,14 +107,15 @@ def attach_existing_set(page, name, product):
         _add_dialog(page).wait_for(state="hidden", timeout=20000)
         page.wait_for_timeout(1500)
         pending = pending[ATTACH_BATCH:]
-    missing = [item for item in live if item not in set(used_in_names(page, name, product))]
+    missing = [item for item in campaigns if item not in set(used_in_names(page, name, product))]
     if missing:
         raise RuntimeError(f"补挂后仍未挂上：{', '.join(missing)}")
-    return live
+    return campaigns
 
 
 # Keep old names for existing inspect scripts.
 _dialog_search = dialog_search
-_dialog_live_names = dialog_live_names
+_dialog_live_names = dialog_campaign_names
+_dialog_campaign_names = dialog_campaign_names
 _next_dialog_page = next_dialog_page
 _check_dialog_campaigns = check_dialog_campaigns
